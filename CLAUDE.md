@@ -7,7 +7,7 @@ Personal Zig playground: a game built for graphics/UI experiments. Refer to it a
 - A state of the game state machine is a "game state" (types: `GameState`, `MenuGameState`, ...). Don't use a bare "state" for it, since that word is used in many other places.
 
 ## Toolchain
-- Zig **0.15.2** (`minimum_zig_version = "0.15.0"`). Use 0.15 APIs (e.g. the new `std.Io` reader/writer interfaces, `callconv(.c)`).
+- Zig **0.16.0** (`minimum_zig_version = "0.16.0"`). Use 0.16 APIs (e.g. `std.process.Init` main, `std.Io.Dir`/`std.Io.File` with an explicit `io`, `callconv(.c)`).
 
 ## Dependencies (zig-gamedev)
 - `zglfw`: windowing and input

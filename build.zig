@@ -22,7 +22,7 @@ pub fn build(b: *std.Build) void {
         .backend = .glfw_opengl3,
     });
     exe.root_module.addImport("zgui", zgui.module("root"));
-    exe.linkLibrary(zgui.artifact("imgui"));
+    exe.root_module.linkLibrary(zgui.artifact("imgui"));
 
     const zopengl = b.dependency("zopengl", .{});
     exe.root_module.addImport("zopengl", zopengl.module("root"));
@@ -32,7 +32,7 @@ pub fn build(b: *std.Build) void {
         .target = b.graph.host,
     });
     exe.root_module.addImport(zglfw_name, zglfw.module("root"));
-    exe.linkLibrary(zglfw.artifact("glfw"));
+    exe.root_module.linkLibrary(zglfw.artifact("glfw"));
 
     const ztracy_name = "ztracy";
     const ztracy = b.dependency(ztracy_name, .{
@@ -40,7 +40,7 @@ pub fn build(b: *std.Build) void {
         .target = b.graph.host,
     });
     exe.root_module.addImport(ztracy_name, ztracy.module("root"));
-    exe.linkLibrary(ztracy.artifact("tracy"));
+    exe.root_module.linkLibrary(ztracy.artifact("tracy"));
 
     const exe_options = b.addOptions();
     exe.root_module.addOptions("build_options", exe_options);
@@ -56,7 +56,7 @@ pub fn build(b: *std.Build) void {
 
     if (b.graph.host.result.os.tag == .linux) {
         if (b.lazyDependency("system_sdk", .{})) |system_sdk| {
-            exe.addLibraryPath(system_sdk.path("linux/lib/x86_64-linux-gnu"));
+            exe.root_module.addLibraryPath(system_sdk.path("linux/lib/x86_64-linux-gnu"));
         }
     }
 

@@ -1,5 +1,5 @@
 const std = @import("std");
-const fs = std.fs;
+const Io = std.Io;
 
 const zgui = @import("zgui");
 const glfw = @import("zglfw");
@@ -11,7 +11,7 @@ const state_machine = @import("utils/state-machine.zig");
 const content_dir = "content/";
 const window_title = "zig-gamedev: minimal zgpu glfw opengl3";
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     state_machine.transitionTo(state_machine.main_state);
     state_machine.t();
     state_machine.transitionTo(state_machine.second_state);
@@ -37,7 +37,7 @@ pub fn main() !void {
     glfw.windowHint(.client_api, .opengl_api);
     glfw.windowHint(.doublebuffer, true);
 
-    const window = try glfw.Window.create(800, 500, window_title, null);
+    const window = try glfw.Window.create(800, 500, window_title, null, null);
     defer window.destroy();
     window.setSizeLimits(400, 400, -1, -1);
 
@@ -47,9 +47,7 @@ pub fn main() !void {
 
     try zopengl.loadCoreProfile(glfw.getProcAddress, gl_major, gl_minor);
 
-    var gpa_state = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa_state.deinit();
-    const gpa = gpa_state.allocator();
+    const gpa = init.gpa;
 
     zgui.init(gpa);
     defer zgui.deinit();
@@ -113,7 +111,7 @@ pub fn main() !void {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, gl.FALSE, 2 * 4, null);
     gl_check_error();
 
-    const shader = create_shader();
+    const shader = create_shader(init.io);
     gl.useProgram(shader);
     defer gl.deleteProgram(shader);
 
@@ -204,9 +202,9 @@ fn compile_shader(shaderType: c_uint, source: [*c]const u8) c_uint {
     return id;
 }
 
-fn create_shader() c_uint {
+fn create_shader(io: Io) c_uint {
     const allocator = std.heap.page_allocator;
-    const shaderSrc = loadShaderFileAlloc(allocator) catch return 0;
+    const shaderSrc = loadShaderFileAlloc(io, allocator) catch return 0;
     defer allocator.free(shaderSrc);
 
     // find #vertex
@@ -283,13 +281,13 @@ fn gl_check_error() void {
     }
 }
 
-fn loadShaderFileAlloc(allocator: std.mem.Allocator) ZuimoError![]u8 {
-    const file = fs.cwd().openFile("content/shader.glsl", .{}) catch return error.Unknown;
-    // const file = fs.cwd().openFile("content/test", .{}) catch return;
-    defer file.close();
+fn loadShaderFileAlloc(io: Io, allocator: std.mem.Allocator) ZuimoError![]u8 {
+    const file = Io.Dir.cwd().openFile(io, "content/shader.glsl", .{}) catch return error.Unknown;
+    // const file = Io.Dir.cwd().openFile(io, "content/test", .{}) catch return;
+    defer file.close(io);
 
     const buf: [4]u8 = undefined; // smaller buffer causes an error
-    var reader = fs.File.reader(file, @constCast(buf[0..]));
+    var reader = Io.File.reader(file, io, @constCast(buf[0..]));
 
     const size = reader.getSize() catch 0;
     const fileContents = allocator.alloc(u8, size) catch return error.Unknown;
