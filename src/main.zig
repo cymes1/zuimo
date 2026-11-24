@@ -6,7 +6,7 @@ const glfw = @import("zglfw");
 const zopengl = @import("zopengl");
 const ztracy = @import("ztracy");
 const gl = zopengl.bindings;
-const state_machine = @import("utils/state-machine.zig");
+const state_machine = @import("utils/state_machine.zig");
 
 const content_dir = "content/";
 const window_title = "zig-gamedev: minimal zgpu glfw opengl3";
@@ -43,7 +43,7 @@ pub fn main(init: std.process.Init) !void {
 
     glfw.makeContextCurrent(window);
     glfw.swapInterval(1);
-    _ = glfw.setKeyCallback(window, key_callback);
+    _ = glfw.setKeyCallback(window, keyCallback);
 
     try zopengl.loadCoreProfile(glfw.getProcAddress, gl_major, gl_minor);
 
@@ -74,7 +74,7 @@ pub fn main(init: std.process.Init) !void {
         0,    0.5,
     };
 
-    const vertexShaderSrc =
+    const vertex_shader_src =
         \\#version 330 core
         \\
         \\layout(location = 0) in vec4 position;
@@ -84,7 +84,7 @@ pub fn main(init: std.process.Init) !void {
         \\  gl_Position = position;
         \\}
     ;
-    const fragmentShaderSrc =
+    const fragment_shader_src =
         \\#version 330 core
         \\
         \\layout(location = 0) out vec4 color;
@@ -94,24 +94,24 @@ pub fn main(init: std.process.Init) !void {
         \\  color = vec4(1.0, 1.0, 0.0, 1.0);
         \\}
     ;
-    _ = vertexShaderSrc;
-    _ = fragmentShaderSrc;
+    _ = vertex_shader_src;
+    _ = fragment_shader_src;
 
     var vao: u32 = undefined;
     gl.genVertexArrays(1, &vao);
     gl.bindVertexArray(vao);
 
-    var buffId: u32 = undefined;
-    gl.genBuffers(1, &buffId);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffId);
+    var buff_id: u32 = undefined;
+    gl.genBuffers(1, &buff_id);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buff_id);
     gl.bufferData(gl.ARRAY_BUFFER, vertices.len * 4, &vertices, gl.STATIC_DRAW);
 
     gl.enableVertexAttribArray(0);
     //const a: anyopaque = null;
     gl.vertexAttribPointer(0, 2, gl.FLOAT, gl.FALSE, 2 * 4, null);
-    gl_check_error();
+    glCheckError();
 
-    const shader = create_shader(init.io);
+    const shader = createShader(init.io);
     gl.useProgram(shader);
     defer gl.deleteProgram(shader);
 
@@ -126,12 +126,12 @@ pub fn main(init: std.process.Init) !void {
         gl.clearBufferfv(gl.COLOR, 0, &[_]f32{ 0, 0, 0, 1.0 });
 
         gl.useProgram(shader);
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffId);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buff_id);
 
         gl.uniform4f(location, 0.2, 0.3, color, 1.0);
 
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        // gl_check_error();
+        // glCheckError();
 
         const fb_size = window.getFramebufferSize();
 
@@ -158,7 +158,7 @@ pub fn main(init: std.process.Init) !void {
 
 var color: f32 = 1.0;
 
-fn key_callback(window: *glfw.Window, key: glfw.Key, scancode: c_int, action: glfw.Action, mods: glfw.Mods) callconv(.c) void {
+fn keyCallback(window: *glfw.Window, key: glfw.Key, scancode: c_int, action: glfw.Action, mods: glfw.Mods) callconv(.c) void {
     _ = window;
     _ = scancode;
     _ = mods;
@@ -168,10 +168,10 @@ fn key_callback(window: *glfw.Window, key: glfw.Key, scancode: c_int, action: gl
     }
 }
 
-fn compile_shader(shaderType: c_uint, source: [*c]const u8) c_uint {
-    const cSrc = [1][*c]const u8{source};
-    const id = gl.createShader(shaderType);
-    gl.shaderSource(id, 1, cSrc[0..], null);
+fn compileShader(shader_type: c_uint, source: [*c]const u8) c_uint {
+    const c_src = [1][*c]const u8{source};
+    const id = gl.createShader(shader_type);
+    gl.shaderSource(id, 1, c_src[0..], null);
     gl.compileShader(id);
 
     var result: i32 = undefined;
@@ -183,12 +183,12 @@ fn compile_shader(shaderType: c_uint, source: [*c]const u8) c_uint {
         const allocator = std.heap.page_allocator;
         const message = allocator.alloc(u8, @intCast(length)) catch return 0;
         defer allocator.free(message);
-        const cMessage: [*c]u8 = message.ptr;
-        gl.getShaderInfoLog(id, length, &length, cMessage);
+        const c_message: [*c]u8 = message.ptr;
+        gl.getShaderInfoLog(id, length, &length, c_message);
 
-        if (shaderType == gl.VERTEX_SHADER) {
+        if (shader_type == gl.VERTEX_SHADER) {
             std.debug.print("Vertex shader error\n", .{});
-        } else if (shaderType == gl.FRAGMENT_SHADER) {
+        } else if (shader_type == gl.FRAGMENT_SHADER) {
             std.debug.print("Fragment shader error\n", .{});
         } else {
             std.debug.print("Unknown shader error\n", .{});
@@ -202,55 +202,55 @@ fn compile_shader(shaderType: c_uint, source: [*c]const u8) c_uint {
     return id;
 }
 
-fn create_shader(io: Io) c_uint {
+fn createShader(io: Io) c_uint {
     const allocator = std.heap.page_allocator;
-    const shaderSrc = loadShaderFileAlloc(io, allocator) catch return 0;
-    defer allocator.free(shaderSrc);
+    const shader_src = loadShaderFileAlloc(io, allocator) catch return 0;
+    defer allocator.free(shader_src);
 
     // find #vertex
-    var vertexShaderStartIdx: usize = 0;
+    var vertex_shader_start_idx: usize = 0;
     std.debug.print("\n", .{});
-    for (0..shaderSrc.len) |i| {
-        const vertexHeader = "#vertex\n";
-        const iEnd = i + vertexHeader.len;
-        const currSlice = shaderSrc[i..iEnd];
-        if (std.mem.eql(u8, vertexHeader, currSlice)) {
-            vertexShaderStartIdx = iEnd;
+    for (0..shader_src.len) |i| {
+        const vertex_header = "#vertex\n";
+        const i_end = i + vertex_header.len;
+        const curr_slice = shader_src[i..i_end];
+        if (std.mem.eql(u8, vertex_header, curr_slice)) {
+            vertex_shader_start_idx = i_end;
             break;
         }
     }
 
     // find #fragment
-    var vertexShaderEndIdx: usize = 0;
-    var fragmentShaderStartIdx: usize = 0;
-    for (vertexShaderStartIdx..shaderSrc.len) |i| {
-        const fragmentHeader = "#fragment\n";
-        const iEnd = i + fragmentHeader.len;
-        const currSlice = shaderSrc[i..iEnd];
-        if (std.mem.eql(u8, fragmentHeader, currSlice)) {
-            vertexShaderEndIdx = i;
-            fragmentShaderStartIdx = iEnd;
+    var vertex_shader_end_idx: usize = 0;
+    var fragment_shader_start_idx: usize = 0;
+    for (vertex_shader_start_idx..shader_src.len) |i| {
+        const fragment_header = "#fragment\n";
+        const i_end = i + fragment_header.len;
+        const curr_slice = shader_src[i..i_end];
+        if (std.mem.eql(u8, fragment_header, curr_slice)) {
+            vertex_shader_end_idx = i;
+            fragment_shader_start_idx = i_end;
             break;
         }
     }
 
-    const vertexShader = shaderSrc[vertexShaderStartIdx..vertexShaderEndIdx];
-    const fragmentShader = shaderSrc[fragmentShaderStartIdx..];
+    const vertex_shader = shader_src[vertex_shader_start_idx..vertex_shader_end_idx];
+    const fragment_shader = shader_src[fragment_shader_start_idx..];
 
-    const vertexShaderMemory = allocator.alloc(u8, vertexShader.len) catch return 0;
-    defer allocator.free(vertexShaderMemory);
-    std.mem.copyForwards(u8, vertexShaderMemory, vertexShader);
+    const vertex_shader_memory = allocator.alloc(u8, vertex_shader.len) catch return 0;
+    defer allocator.free(vertex_shader_memory);
+    std.mem.copyForwards(u8, vertex_shader_memory, vertex_shader);
 
-    const fragmentShaderMemory = allocator.alloc(u8, fragmentShader.len) catch return 0;
-    defer allocator.free(fragmentShaderMemory);
-    std.mem.copyForwards(u8, fragmentShaderMemory, fragmentShader);
+    const fragment_shader_memory = allocator.alloc(u8, fragment_shader.len) catch return 0;
+    defer allocator.free(fragment_shader_memory);
+    std.mem.copyForwards(u8, fragment_shader_memory, fragment_shader);
 
-    const cVertex: [*c]const u8 = vertexShaderMemory.ptr;
-    const cFragment: [*c]const u8 = fragmentShaderMemory.ptr;
+    const c_vertex: [*c]const u8 = vertex_shader_memory.ptr;
+    const c_fragment: [*c]const u8 = fragment_shader_memory.ptr;
 
     const program = gl.createProgram();
-    const vertex = compile_shader(gl.VERTEX_SHADER, cVertex);
-    const fragment = compile_shader(gl.FRAGMENT_SHADER, cFragment);
+    const vertex = compileShader(gl.VERTEX_SHADER, c_vertex);
+    const fragment = compileShader(gl.FRAGMENT_SHADER, c_fragment);
 
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
@@ -263,7 +263,7 @@ fn create_shader(io: Io) c_uint {
     return program;
 }
 
-fn gl_clear_error() void {
+fn glClearError() void {
     while (true) {
         const err = gl.getError();
         if (err != gl.NO_ERROR)
@@ -271,7 +271,7 @@ fn gl_clear_error() void {
     }
 }
 
-fn gl_check_error() void {
+fn glCheckError() void {
     while (true) {
         const err = gl.getError();
         if (err == gl.NO_ERROR)
@@ -290,10 +290,10 @@ fn loadShaderFileAlloc(io: Io, allocator: std.mem.Allocator) ZuimoError![]u8 {
     var reader = Io.File.reader(file, io, @constCast(buf[0..]));
 
     const size = reader.getSize() catch 0;
-    const fileContents = allocator.alloc(u8, size) catch return error.Unknown;
+    const file_contents = allocator.alloc(u8, size) catch return error.Unknown;
 
-    reader.interface.readSliceAll(fileContents) catch return error.Unknown;
-    return fileContents;
+    reader.interface.readSliceAll(file_contents) catch return error.Unknown;
+    return file_contents;
 }
 
 const ZuimoError = error{

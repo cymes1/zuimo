@@ -29,6 +29,6 @@ Personal Zig playground: a game built for graphics/UI experiments. Refer to it a
 
 ## Layout
 - `src/main.zig`: entry point, window/GL/ImGui setup, main loop, shader loading
-- `src/utils/`: utility modules (e.g. `state-machine.zig`)
+- `src/utils/`: utility modules (e.g. `state_machine.zig`)
 - `src/framework/`: reserved for framework code (currently empty)
 - `content/`: runtime assets (`shader.glsl` with `#vertex` / `#fragment` sections, `Roboto-Medium.ttf`)

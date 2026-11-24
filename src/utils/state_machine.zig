@@ -1,9 +1,9 @@
 const std = @import("std");
 
-var currentState = second_state;
+var current_state = second_state;
 
 pub fn transitionTo(state: State) void {
-    currentState = state;
+    current_state = state;
 }
 
 pub const main_state: State = .{
@@ -23,7 +23,7 @@ fn tick1() void {
 }
 
 pub fn t() void {
-    currentState.tick();
+    current_state.tick();
 }
 
 const State = struct {

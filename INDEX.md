@@ -9,7 +9,7 @@ Format: `path`: what it is. Status in brackets when not obvious.
 
 ## Code
 - `src/main.zig`: entry point. Window/GL/ImGui setup, main loop, shader compile/load (`loadShaderFileAlloc`), GL error helpers, GLFW key callback.
-- `src/utils/state-machine.zig`: early prototype of a state machine (global `currentState`). Superseded by the game state machine spec.
+- `src/utils/state_machine.zig`: early prototype of a state machine (global `currentState`). Superseded by the game state machine spec.
 
 ## Content (runtime assets, loaded relative to the repo root)
 - `content/shader.glsl`: shader with `#vertex` / `#fragment` sections.
