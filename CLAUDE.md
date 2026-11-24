@@ -2,6 +2,12 @@
 
 Personal Zig playground: a game built for graphics/UI experiments. Refer to it as "the game", not "the app". The owner is learning Zig, so prefer clear, idiomatic code over clever code.
 
+## Index
+- `INDEX.md` lists what exists where (specs, code, assets). Read it first instead of exploring. When adding a spec or file, add a line to it.
+
+## Ignored paths
+- Ignore everything in `src/drop/` (don't read, search, list, or summarize it) unless the user explicitly links a file from there.
+
 ## Terminology
 - The program is "the game", not "the app".
 - A state of the game state machine is a "game state" (types: `GameState`, `MenuGameState`, ...). Don't use a bare "state" for it, since that word is used in many other places.

@@ -19,3 +19,6 @@ zig-pkg/
 /docgen_tmp/
 
 imgui.ini
+
+# personal stash
+src/drop/
