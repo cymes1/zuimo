@@ -1,4 +1,4 @@
-# Game State Machine Spec (draft v0.5)
+# Game State Machine Spec (draft v0.6)
 
 > In this spec, "state" and "game state" mean the same thing. Everywhere else (code, comments, other docs) always say "game state".
 
@@ -18,27 +18,31 @@
 
 ## Machine
 7. **Generic machine, game-specific use.** The machine logic is written once as `fn Machine(comptime S: type) type`, where `S` is a state union. The game uses `pub const GameStateMachine = Machine(GameState);`. Substate machines use the same `Machine` with their own union (see Substates).
-8. **No hidden global inside the module.** A machine is a struct value that owns `current: ?S`. `null` means the machine is **empty** (no active state).
+8. **No hidden global inside the module.** A machine is a struct value that owns `current: ?S`. `null` means the machine is **empty** (no active state). A machine has a default value (`.{}`): empty and **not initialized**. It must be initialized with `init()` before use and finished with `deinit()` (see Startup and shutdown).
 9. **Public API:**
-   - `init(initial: ?S)` and `deinit()`: see Startup and shutdown.
+   - `init()` and `deinit()`: see Startup and shutdown.
    - `tick()`: calls `tick` on the current state (if any), then applies a pending request if there is one.
-   - `requestTransition(next: S)`: stores a pending transition to `next`. It **does not** change state immediately.
+   - `requestTransition(next: S)`: stores a pending transition to `next`. It **does not** change state immediately. It is the **only** way to enter a state, including the first one.
    - `requestClear()`: stores a pending request to exit the current state and leave the machine empty. It **does not** change state immediately.
    - Module-level `initialGameStateFromArgs(args) !?GameState` (top level only): see Startup and shutdown.
 10. **Private:** applying a request runs `exit` on the current state (if any) → replaces `current` (with `next`, or `null` for a clear) → runs `enter` on the new state (if any). Only the machine does this.
 
 ## Startup and shutdown
-- **`init(initial: ?S)`** sets `current = initial` and calls `enter` on it, if it is not `null`.
-- **The top-level `GameStateMachine` is never empty**: `main` always starts it with a game state and never calls `requestClear` on it. This is a documented rule, not enforced in code.
+- **The default value `.{}` is the constructor**: an empty machine (`current = null`, nothing pending), not yet initialized. It runs no hooks and has no side effects, so a game state uses it as the default value of a machine field (rule 5).
+- **`init()`** is **not** a constructor. It is a method, `fn init(self: *Self) void`, that initializes a default-constructed machine: it marks it as initialized and runs no hooks. It asserts that the machine is not already initialized. Every other method (`tick`, `requestTransition`, `requestClear`, `deinit`) asserts that the machine is initialized, so using a machine before `init` is a programming error. Hooks only ever run inside the machine's private apply step, on a game state that is already in its final place in memory.
+- **A machine must not be moved or copied while it has a current state** (a state's `self` points into the machine's `current`). In practice it is only moved when its parent's variant is swapped, after `deinit`.
+- **Entering the first state** is done with `requestTransition(initial)` after `init()`. The first `tick` applies it (rule 12), so the state's `enter` runs at the end of that `tick` and its own `tick` first runs on the following one.
+- **The top-level `GameStateMachine` is never empty from its first `tick` onwards**: `main` always requests a game state right after `init()` and never calls `requestClear` on it. This is a documented rule, not enforced in code.
 - **Default state is chosen by the caller (`main`)**, not by the state machine module. The module has no notion of a default.
 - **Override from the command line:** the game can be started in a different state with `--gamestate=<name>` (e.g. `Zuimo --gamestate=playing`), mainly for testing. `<name>` is the tag name of a top-level game state.
   - `main` reads the process arguments and passes them to `initialGameStateFromArgs(args) !?GameState` in the state machine module. It looks for `--gamestate=` and ignores every other argument. It returns the matching state (built as `.{}`), or `null` if the argument is absent.
   - On `null`, `main` uses its own default, e.g. `const initial = (try initialGameStateFromArgs(args)) orelse GameState{ .menu = .{} };`.
-  - `main` then calls `GameStateMachine.init(initial)`. `init` itself never sees the arguments, so a machine can also be created in a specific state directly (e.g. in tests).
+  - `main` then calls `GameStateMachine.init()` followed by `requestTransition(initial)`. `init` never sees the arguments, so a machine can also be started in a specific state directly (e.g. in tests).
   - Errors: the module prints a message and returns an error; it never exits the process itself. `main` propagates the error, so the game stops with a non-zero exit code.
     - Unknown name, including an empty one (`--gamestate=`): print the valid state names and return an error (e.g. `error.UnknownGameState`).
     - `--gamestate=` given more than once: return an error (e.g. `error.DuplicateGameState`).
-- **`deinit()`** calls `exit` on the current state (if any), so the last state's resources are released at shutdown. A pending request is discarded without being applied.
+- **`deinit()`** calls `exit` on the current state (if any), so the last state's resources are released at shutdown, and leaves the machine empty and **not initialized**. A pending request is discarded without being applied, including one made inside that final `exit`. **Calling `deinit` a second time asserts**, because the machine is no longer initialized. A deinitialized machine may be initialized again with `init()`.
+- The assertions use `std.debug.assert`, so they are checked in Debug and ReleaseSafe builds only.
 
 ## Transition rules
 These apply to every machine, at every level.
@@ -52,9 +56,9 @@ These apply to every machine, at every level.
 ## Substates
 16. **A game state may own a machine for its substates** as a regular field: the game state *has* a machine, it *is not* one. Its substates are a separate tagged union, e.g. `PlayingSubState = union(enum) { intro: IntroGameState, gameplay: GameplayGameState, map: MapGameState }`, and the field is e.g. `sub_machine: Machine(PlayingSubState)`.
 17. **Substates follow every rule above**: the three hooks, `.{}`-constructible, `<Name>GameState` naming, all transition rules.
-18. **The parent drives its machine explicitly**: `init` in its own `enter`, `tick` in its own `tick`, `deinit` in its own `exit`. Nothing is forwarded automatically, so the parent decides, e.g. it may skip ticking its substates.
+18. **The parent drives its machine explicitly**: the machine field defaults to `.{}`, the parent calls `init()` and then `requestTransition` (optional, see rule 20) in its own `enter`, `tick` in its own `tick`, `deinit` in its own `exit`. Nothing is forwarded automatically, so the parent decides, e.g. it may skip ticking its substates (in which case a requested substate is never entered).
 19. **Exit order is children first**: the parent calls `deinit` on its machine at the start of its own `exit`.
-20. **Substates are optional**: owning a machine does not require an active substate. The parent chooses its initial substate or none (`init(null)`), and can return to no substate with `requestClear()`.
+20. **Substates are optional**: owning a machine does not require an active substate. The parent chooses its initial substate by calling `requestTransition` in its `enter`, or none by not requesting one, and can return to no substate with `requestClear()`.
 21. **Any depth**: a substate may own its own machine.
 
 ## Concrete states
@@ -76,7 +80,8 @@ These apply to every machine, at every level.
 - The implementation includes Zig `test` blocks and a `zig build test` step.
 - Tests exercise **only the public API** (`init`, `requestTransition`, `requestClear`, `tick`, `deinit`, `initialGameStateFromArgs`). Private functions are not called directly, so internals can be refactored without breaking tests.
 - Machine-rule tests use `Machine(TestState)` with a **test-only union**, never the real game states (which will use GL/ImGui). Test states record which hooks were called, so tests can check hook order.
-- Tests cover every transition rule: `init` runs `enter`, `deinit` runs `exit`; a request does not change state before the end of `tick`; order `exit` → swap → `enter`; first request wins; same-state request and clear-while-empty run no hooks; a request made during `enter`/`exit` is applied on the next `tick`; an empty machine runs no hooks but can enter a state; `requestClear` exits the current state and leaves the machine empty.
+- Tests cover every transition rule: `init` leaves the machine empty and runs no hooks; the first `tick` after `requestTransition` runs `enter`; `deinit` runs `exit`, leaves the machine empty and discards a pending request without running `enter`; a request does not change state before the end of `tick`; order `exit` → swap → `enter`; first request wins; same-state request and clear-while-empty run no hooks; a request made during `enter`/`exit` is applied on the next `tick`; an empty machine runs no hooks but can enter a state; `requestClear` exits the current state and leaves the machine empty.
+- The assertions (use before `init`, second `init`, second `deinit`) are not tested: a failed assertion panics, and Zig tests cannot catch a panic.
 - Tests cover `initialGameStateFromArgs`: absent argument → `null`; valid name → matching state; unknown name, empty name and duplicate argument → errors.
 
 ## Future: signals (out of scope, but the design must allow them)
@@ -94,3 +99,7 @@ These apply to every machine, at every level.
 
 ## Open questions
 - **Q9 (tentative):** tests are included for now; to be revisited.
+- **Q10:** type of `args` in `initialGameStateFromArgs`. Proposal: `[]const []const u8` (testable without real process arguments; `main` converts from `std.process.Init`).
+- **Q11:** how the unknown-name error is printed. The Zig test runner fails tests that log with `std.log.err`, so either use `std.log.warn` / `std.debug.print`, or accept not testing the printed output.
+- **Q12:** should `Machine(S)` validate states at compile time (`@compileError` for missing or mis-typed hooks, naming, non-`.{}` construction)?
+- **Q13:** hooks take no parameters (rule 3), so states cannot receive delta time, input or GL context except through globals. Deliberate for now; revisit when real game states are added.

@@ -4,7 +4,7 @@ Map of the project. Read this first; open only the files you need.
 Format: `path`: what it is. Status in brackets when not obvious.
 
 ## Specs (design docs, not yet fully implemented)
-- `src/main/game-state-machine/game-state-machine-spec.md`: game state machine (`GameState` union, generic `Machine`, hooks enter/tick/exit, transitions, substates, startup args). Draft v0.5.
+- `src/main/game-state-machine/game-state-machine-spec.md`: game state machine (`GameState` union, generic `Machine`, hooks enter/tick/exit, transitions, substates, startup args). Draft v0.6.
 - `src/framework/signal-bus/signal-bus-spec.md`: SignalBus (publish/subscribe, `Sig` signals as struct types, comptime signal list, synchronous dispatch, signal-owned data). Draft v0.1.
 
 ## Code
