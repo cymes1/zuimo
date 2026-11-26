@@ -1,4 +1,4 @@
-.{ .name = .zuimo, .fingerprint = 0x63f9c65124240bcc, .version = "0.0.0", .minimum_zig_version = "0.16.0", .paths = .{
+.{ .name = .zuimo, .fingerprint = 0x63f9c65124240bcc, .version = "0.0.0", .minimum_zig_version = "0.17.0", .paths = .{
     "build.zig",
     "build.zig.zon",
     "src",
@@ -9,22 +9,22 @@
     },
 
     .zglfw = .{
-        .url = "https://github.com/zig-gamedev/zglfw/archive/f04fdbfc5b6d8c9a12025013992ac1d48653931e.tar.gz",
-        .hash = "zglfw-0.10.0-dev-zgVDNNu5IQAk-UK7gIg0LWMmMzxj4sK9xCSTisLhjgI1",
+        .url = "https://github.com/zig-gamedev/zglfw/archive/09da5a3e4b4a7837a3b68a709786c3dd96f92005.tar.gz",
+        .hash = "zglfw-0.10.0-dev-zgVDNKO8IQAbkQrglgCNknVxpoBaT_vIk3j6UQw4m2es",
     },
 
     .zgui = .{
-        .url = "https://github.com/zig-gamedev/zgui/archive/a25eb0434a3e032e44e2e40238cd9a390aeec028.tar.gz",
-        .hash = "zgui-0.6.0-dev--L6sZMdHbgDGyf0mWBzn0LjGig6LuanLqohxml6sZiPG",
+        .url = "https://github.com/zig-gamedev/zgui/archive/1260767323dd59875d09b7c2c44bacaa10517720.tar.gz",
+        .hash = "zgui-0.6.0-dev--L6sZGRTbgCYz3hVnBNyOiTSoZSCnXC2Hkz3RvwwSRkd",
     },
 
     .zopengl = .{
-        .url = "https://github.com/zig-gamedev/zopengl/archive/eda87248c6fa190fbb5fe78fc84c5e28d6b2032e.tar.gz",
-        .hash = "zopengl-0.6.0-dev-5-tnz8mnDgCHR72YtUpLBYW_u4JgZ0Ub-UFX-M0zRSG1",
+        .url = "https://github.com/zig-gamedev/zopengl/archive/3ae35b0baf11fb402c5d559715585bfb381ae63b.tar.gz",
+        .hash = "zopengl-0.6.0-dev-5-tnzwqkDgBbDbhJMhgzO_3aY8uRhMdZ5RjohIrvjevr",
     },
 
     .ztracy = .{
-        .url = "git+https://github.com/zig-gamedev/ztracy?ref=main#d95d2a193b9f97944a17026c9a42b5d0f9a88c94",
-        .hash = "ztracy-0.14.0-dev-zHJSqzUHGQAmhJybhlwtl1QKevUBw4M5YKZqPfWx2y99",
+        .url = "git+https://github.com/zig-gamedev/ztracy?ref=main#bdfdda4a26efa0313b2a946ea6e20b17ca662610",
+        .hash = "ztracy-0.14.0-dev-zHJSq9z8HABbd1ox7CLCQ3TnAI732qPPAjkY1PyaMibf",
     },
 } }

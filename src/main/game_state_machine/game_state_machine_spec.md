@@ -66,11 +66,11 @@ These apply to every machine, at every level.
 - The implementation includes two **placeholder states**, `menu` (`MenuGameState`) and `playing` (`PlayingGameState`), so the code compiles and the machine can be demonstrated. They hold no data. `enter` and `exit` only log the state and hook name with `std.log.info` (e.g. `menu: enter`). `tick` is empty, because it runs every frame and logging there would flood the output.
 
 ## File layout
-- The state machine is game-specific in use, so it lives with the game, not in `src/utils/` or `src/framework/`: under **`src/main/game-state-machine/`**.
+- The state machine is game-specific in use, so it lives with the game, not in `src/utils/` or `src/framework/`: under **`src/main/game_state_machine/`**.
 - The machine is in one file, and **each state is in its own file** in a `states/` subfolder:
   ```
-  src/main/game-state-machine/
-  ├── game-state-machine.zig   # Machine, GameState union, GameStateMachine, initialGameStateFromArgs
+  src/main/game_state_machine/
+  ├── game_state_machine.zig   # Machine, GameState union, GameStateMachine, initialGameStateFromArgs
   └── states/
       ├── menu.zig
       └── playing.zig
@@ -99,7 +99,7 @@ These apply to every machine, at every level.
 
 ## Open questions
 - **Q9 (tentative):** tests are included for now; to be revisited.
-- **Q10:** type of `args` in `initialGameStateFromArgs`. Proposal: `[]const []const u8` (testable without real process arguments; `main` converts from `std.process.Init`).
-- **Q11:** how the unknown-name error is printed. The Zig test runner fails tests that log with `std.log.err`, so either use `std.log.warn` / `std.debug.print`, or accept not testing the printed output.
-- **Q12:** should `Machine(S)` validate states at compile time (`@compileError` for missing or mis-typed hooks, naming, non-`.{}` construction)?
+- **Q10 (resolved):** `initialGameStateFromArgs` takes `args: []const [:0]const u8`, exactly what `init.minimal.args.toSlice(arena)` returns, so `main` passes it straight through. Tests pass a literal such as `&.{ "zuimo", "--gamestate=menu" }`.
+- **Q11 (resolved):** the unknown-name message is printed with `std.debug.print`, because the Zig test runner fails tests that log with `std.log.err`.
+- **Q12 (resolved):** `Machine(S)` validates the hooks at compile time: a game state that lacks `enter`, `tick` or `exit`, or has the wrong signature, gets a `@compileError` with a clear message. Naming and `.{}` construction are not checked.
 - **Q13:** hooks take no parameters (rule 3), so states cannot receive delta time, input or GL context except through globals. Deliberate for now; revisit when real game states are added.

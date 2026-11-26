@@ -22,3 +22,5 @@ imgui.ini
 
 # personal stash
 src/drop/
+# review findings (throwaway)
+claude/code_review/findings/

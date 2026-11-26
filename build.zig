@@ -3,9 +3,6 @@ const std = @import("std");
 pub const content_dir = "content/";
 
 pub fn build(b: *std.Build) void {
-    //const cwd_path = b.pathJoin(&.{ "samples", demo_name });
-
-    // create executable
     const exe = b.addExecutable(.{
         .name = "Zuimo",
         .root_module = b.createModule(.{
@@ -15,7 +12,6 @@ pub fn build(b: *std.Build) void {
     });
     b.installArtifact(exe);
 
-    // link libraries
     const zgui = b.dependency("zgui", .{
         .shared = false,
         .with_implot = true,
@@ -46,7 +42,6 @@ pub fn build(b: *std.Build) void {
     exe.root_module.addOptions("build_options", exe_options);
     exe_options.addOption([]const u8, "content_dir", content_dir);
 
-    // const content_path = b.pathJoin(&.{ cwd_path, content_dir });
     const install_content_step = b.addInstallDirectory(.{
         .source_dir = b.path(content_dir),
         .install_dir = .{ .custom = "" },
@@ -60,8 +55,18 @@ pub fn build(b: *std.Build) void {
         }
     }
 
-    // create build artifacts
     const run_exe = b.addRunArtifact(exe);
     const run_step = b.step("run", "Run the application");
     run_step.dependOn(&run_exe.step);
+
+    // No dependencies needed, so build for the host only.
+    const machine_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/main/game_state_machine/game_state_machine.zig"),
+            .target = b.graph.host,
+        }),
+    });
+    const run_machine_tests = b.addRunArtifact(machine_tests);
+    const test_step = b.step("test", "Run unit tests");
+    test_step.dependOn(&run_machine_tests.step);
 }

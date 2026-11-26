@@ -6,18 +6,17 @@ const glfw = @import("zglfw");
 const zopengl = @import("zopengl");
 const ztracy = @import("ztracy");
 const gl = zopengl.bindings;
-const state_machine = @import("utils/state_machine.zig");
+const game_state_machine = @import("main/game_state_machine/game_state_machine.zig");
+const GameState = game_state_machine.GameState;
+const GameStateMachine = game_state_machine.GameStateMachine;
 
 const content_dir = "content/";
 const window_title = "zig-gamedev: minimal zgpu glfw opengl3";
 
 pub fn main(init: std.process.Init) !void {
-    state_machine.transitionTo(state_machine.main_state);
-    state_machine.t();
-    state_machine.transitionTo(state_machine.second_state);
-    state_machine.t();
-    state_machine.transitionTo(state_machine.main_state);
-    state_machine.t();
+    // Parsed first, so a bad --gamestate stops the game before a window opens.
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
+    const initial = (try game_state_machine.initialGameStateFromArgs(args)) orelse GameState{ .menu = .{} };
 
     // ========================
 
@@ -118,10 +117,19 @@ pub fn main(init: std.process.Init) !void {
     const location = gl.getUniformLocation(shader, "u_Color");
     std.debug.assert(location != -1);
 
+    // Declared after the GLFW, GL and ImGui setup, so its defer runs before
+    // their teardown: game states may need GL objects alive in `exit`.
+    var machine: GameStateMachine = .{};
+    machine.init();
+    defer machine.deinit();
+    machine.requestTransition(initial);
+
     // =================================
 
     while (!window.shouldClose() and window.getKey(.escape) != .press) {
         glfw.pollEvents();
+
+        machine.tick();
 
         gl.clearBufferfv(gl.COLOR, 0, &[_]f32{ 0, 0, 0, 1.0 });
 
